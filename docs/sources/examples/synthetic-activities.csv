@@ -1,0 +1,9 @@
+id,type,name,start,end,category,target,instrument,station,exposure_ms,data_volume_mbit,thrusters
+img-001,Imaging,Europa limb mosaic,2031-01-01T09:00:00Z,2031-01-01T09:40:00Z,Science,Europa,NAC,,120,850,
+cal-001,Calibration,NAC dark-frame calibration,2031-01-01T10:30:00Z,2031-01-01T10:50:00Z,Engineering,,NAC,,0,40,
+dl-001,Downlink,DSS-43 contact,2031-01-01T12:00:00Z,2031-01-01T13:30:00Z,Telecom,Earth,,DSS-43,,1600,
+evt-001,Event,Reaction wheel desaturation,2031-01-01T14:00:00Z,2031-01-01T14:00:00Z,Engineering,,,,,,RCS-A
+img-002,Imaging,Io plume watch,2031-01-01T15:00:00Z,2031-01-01T15:25:00Z,Science,Io,WAC,,45,620,
+mnt-001,Maintenance,Star tracker health check,2031-01-01T16:15:00Z,2031-01-01T16:35:00Z,Engineering,,STR-2,,,5,
+img-003,Imaging,Ganymede terminator strip,2031-01-01T17:10:00Z,2031-01-01T17:45:00Z,Science,Ganymede,NAC,,200,910,
+dl-002,Downlink,DSS-14 contact,2031-01-01T18:30:00Z,2031-01-01T19:45:00Z,Telecom,Earth,,DSS-14,,2100,

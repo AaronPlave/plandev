@@ -1,0 +1,4 @@
+id,type,name,start,end
+img-101,Imaging,Callisto scan,2031-01-01T09:00:00Z,2031-01-01T09:30:00Z
+img-102,Imaging,Bad range,2031-01-01T11:00:00Z,2031-01-01T10:00:00Z
+img-103,Imaging,Bad time,2031-13-45T25:00:00Z,2031-01-01T12:00:00Z

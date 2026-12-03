@@ -1,0 +1,27 @@
+Data Timestamp,name,Data Value
+2031-001T08:00:00,Solar array current,11.50
+2031-001T08:00:00,Heater state,ON
+2031-001T09:00:00,Solar array current,11.60
+2031-001T09:00:00,Heater state,ON
+2031-001T10:00:00,Solar array current,11.70
+2031-001T10:00:00,Heater state,OFF
+2031-001T11:00:00,Solar array current,11.80
+2031-001T11:00:00,Heater state,OFF
+2031-001T12:00:00,Solar array current,11.90
+2031-001T12:00:00,Heater state,OFF
+2031-001T13:00:00,Solar array current,0.00
+2031-001T13:00:00,Heater state,ON
+2031-001T14:00:00,Solar array current,0.00
+2031-001T14:00:00,Heater state,ON
+2031-001T15:00:00,Solar array current,12.20
+2031-001T15:00:00,Heater state,OFF
+2031-001T16:00:00,Solar array current,12.30
+2031-001T16:00:00,Heater state,OFF
+2031-001T17:00:00,Solar array current,12.40
+2031-001T17:00:00,Heater state,OFF
+2031-001T18:00:00,Solar array current,12.50
+2031-001T18:00:00,Heater state,OFF
+2031-001T19:00:00,Solar array current,12.60
+2031-001T19:00:00,Heater state,OFF
+2031-001T20:00:00,Solar array current,12.70
+2031-001T20:00:00,Heater state,OFF

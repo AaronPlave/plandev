@@ -1,3 +1,5 @@
 gov.nasa.ammos.plandev.sources.TolAdapter
 gov.nasa.ammos.plandev.sources.PefJsonAdapter
 gov.nasa.ammos.plandev.sources.SeqJsonAdapter
+gov.nasa.ammos.plandev.sources.GenericCsvAdapter
+gov.nasa.ammos.plandev.sources.GenericJsonAdapter

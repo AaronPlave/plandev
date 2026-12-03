@@ -4,6 +4,9 @@ An adapter reads one file format into the canonical resource and activity stream
 `SourceImporter` validates, chunks, summarizes, stores and publishes, and the worker owns the revision row.
 **An adapter never creates or changes `merlin.source` or `merlin.source_revision` rows.**
 
+Installed adapters: `xml_tol` (XML TOL), `pef_json` (converted PEF JSON), `seq_json` (authored seqJSON), and the
+generic `generic_csv` and `generic_json` for ordinary spreadsheets and JSON (see [GENERIC_FORMATS.md](GENERIC_FORMATS.md)).
+
 ## The interface
 
 `gov.nasa.ammos.plandev.sources.SourceAdapter`:
@@ -63,8 +66,8 @@ source-ingest register --adapter=xml_tol "mission tour TOL" /data/tour.tol.gz
 
 `source_revision.adapter_config` (jsonb, null when none) is passed to `read` as-is. It is stored on the
 revision so that an import is reproducible: the same file, adapter id, adapter version and config give the
-same revision. The adapter's `configSchema` describes it; the UI may use the schema to build a form (no such
-UI exists yet). Validating the config is the adapter's job.
+same revision. The adapter's `configSchema` describes it. There is no generic form built from schemas; the import
+form has a small CSV preview that writes `generic_csv`'s config. Validating the config is the adapter's job.
 
 ## Product metadata
 
