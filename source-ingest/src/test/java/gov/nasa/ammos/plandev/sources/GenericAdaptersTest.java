@@ -144,7 +144,8 @@ final class GenericAdaptersTest {
   @Test
   void combinedJson() throws Exception {
     final var sink = json(example("synthetic-mission-data.json"));
-    assertEquals(3, sink.activities.size());
+    assertEquals(4, sink.activities.size());
+    assertEquals("{\"endUnknown\":true}", sink.activity("opnav-001").metadata(), "\"end\": null: unknown, not instantaneous");
     final var pass = sink.activity("pass-43-001");
     assertEquals("Ground station pass", pass.type());
     assertEquals(t("2031-01-01T11:45:00Z"), pass.startMicros(), "day-of-year times");
@@ -211,12 +212,20 @@ final class GenericAdaptersTest {
     assertEquals("{\"endUnknown\":true}", activities.activity("a2").metadata());
     assertEquals(t("2031-01-01T11:00:00.5Z"), activities.activity("a2").startMicros());
 
-    // RAVEN's generic JSON: an array of flat records.
+    // RAVEN's generic JSON: an array of flat records. An explicit null is a null sample; an absent field is no sample.
     final var json = json("""
-        [{"Data Timestamp": "2031-001T00:00:00", "Data Value": 1.5},
-         {"Data Timestamp": "2031-001T00:01:00", "Data Value": null}]""");
+        [{"Data Timestamp": "2031-001T08:00:00", "Data Value": 10},
+         {"Data Timestamp": "2031-001T08:05:00", "Data Value": null},
+         {"Data Timestamp": "2031-001T08:07:00"},
+         {"Data Timestamp": "2031-001T08:10:00", "Data Value": 20}]""");
     assertEquals("Data Value", json.decls.get(0).key());
-    assertEquals(1, json.samples.size(), "a null field is a blank cell: in a wide table, no sample");
+    assertEquals(List.of(SourceAdapter.VALUE, SourceAdapter.NULL, SourceAdapter.VALUE),
+        json.samples.stream().map(Sample::kind).toList());
+    assertEquals(t("2031-001T08:05:00"), json.samples.get(1).t);
+    // ...but in an activity field a null is a blank cell: here, an unknown end.
+    final var nullEnd = json("""
+        [{"Activity Name": "Scan", "Tstart Assigned": "2031-001T10:00:00", "Tend Assigned": null}]""");
+    assertEquals("{\"endUnknown\":true}", nullEnd.activities.get(0).metadata());
   }
 
   @Test
@@ -270,6 +279,10 @@ final class GenericAdaptersTest {
     assertTrue(mixed.contains("resource \"power\" mixes numbers (first on line 2) with text (first on line 3 (\"high\"))"), mixed);
     final var declared = failure(csv, "time,power\n2031-01-01T00:00:00Z,x\n", "{\"resources\": {\"power\": {\"type\": \"real\"}}}");
     assertTrue(declared.contains("line 2: resource \"power\" is real, but the value is \"x\""), declared);
+    final var fractional = failure(csv, "time,count\n2031-01-01T00:00:00Z,2.0\n2031-01-01T00:01:00Z,1.5\n",
+        "{\"resources\": {\"count\": {\"type\": \"integer\"}}}");
+    assertTrue(fractional.contains("line 3: resource \"count\" is integer, but the value is \"1.5\""), fractional);
+    assertFalse(fractional.contains("line 2"), "2.0 is integral");
     assertTrue(failure(csv, "time,a\n,1\n").contains("line 2: time is blank"));
 
     final var json = new GenericJsonAdapter();

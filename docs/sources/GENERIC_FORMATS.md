@@ -107,7 +107,8 @@ A time column alone with `Data Value` (RAVEN's default) is one resource, named `
 - Anything else gives `string`, drawn as states.
 
 A column mixing numbers with text is an error that names both lines. To keep such a column as text, declare it
-`string` in the config. A value that contradicts a declared type is an error.
+`string` in the config. A value that contradicts a declared type is an error, including a fractional value
+(`1.5`) in a column declared `integer`; integral values such as `2.0` are accepted.
 
 **Units** come from the header, e.g. `Power (W)` or `Power [W]`. The resource is then named `Power`. Units are
 never guessed from a name.
@@ -199,8 +200,9 @@ headers:
 - `Tstart Assigned`, `Tend Assigned`, `Activity Name`, `Activity Type`, `Activity ID`, `Duration` and
   `Activity Parameters` for activities.
 
-A `null` field is a blank cell. A record without a `name` is a wide row, so a null `Data Value` there is no
-sample. RAVEN drew it as null; write `"null"` to keep that.
+For resources, an explicit `null` value is a null sample, as in RAVEN, while a record that leaves the field
+out has no sample for it (the previous value continues). In activity fields a `null` is a blank cell, so
+`"Tend Assigned": null` is an unknown end.
 
 The adapter claims an array only when its first record has `Data Timestamp` or `Tstart Assigned`.
 

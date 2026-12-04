@@ -43,6 +43,17 @@
       "parameters": {
         "author": "synthetic-ops"
       }
+    },
+    {
+      "id": "opnav-001",
+      "type": "Optical navigation",
+      "name": "OpNav star field imaging (end not reported)",
+      "start": "2031-001T14:30:00",
+      "end": null,
+      "category": "Navigation",
+      "parameters": {
+        "target": "Callisto"
+      }
     }
   ],
   "resources": [

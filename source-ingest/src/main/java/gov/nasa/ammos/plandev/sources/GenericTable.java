@@ -226,7 +226,7 @@ final class GenericTable {
     final Map<String, Object> parameters = new LinkedHashMap<>();
     final Map<String, Object> attributes = new LinkedHashMap<>();
     for (final var h : header) {
-      final var value = cells.getOrDefault(h, "");
+      final var value = cell(cells, h);
       if (value.isEmpty() || roles.containsValue(h) && !h.equals(roles.get(Role.PARAMETERS)) && !h.equals(roles.get(Role.ATTRIBUTES))) continue;
       if (h.equals(roles.get(Role.PARAMETERS))) parameters.putAll(jsonObject(h, value));
       else if (h.equals(roles.get(Role.ATTRIBUTES))) attributes.putAll(jsonObject(h, value));
@@ -237,8 +237,15 @@ final class GenericTable {
         cell(cells, roles.get(Role.CATEGORY)), start, end, Json.write(attributes), Json.write(parameters), Json.write(metadata));
   }
 
+  /** A cell as text: absent and JSON null cells are blank. */
   private static String cell(Map<String, String> cells, String column) {
-    return column == null ? "" : cells.getOrDefault(column, "");
+    final var v = column == null ? null : cells.get(column);
+    return v == null ? "" : v;
+  }
+
+  /** A resource cell: blank when absent, but Java null for a JSON null, which is a null sample (RAVEN's JSON). */
+  private static String raw(Map<String, String> cells, String column) {
+    return cells.containsKey(column) ? cells.get(column) : "";
   }
 
   /** A cell holding a JSON object; RAVEN writes its commas as semicolons ({@code {"a":1;"b":2}}). */
@@ -267,7 +274,7 @@ final class GenericTable {
     Column(String key) { this.key = key; }
 
     void see(String where, String value) {
-      if (value.isEmpty() || value.equalsIgnoreCase(NULL_TOKEN) || value.equalsIgnoreCase(GAP_TOKEN)) return;
+      if (value == null || value.isEmpty() || value.equalsIgnoreCase(NULL_TOKEN) || value.equalsIgnoreCase(GAP_TOKEN)) return;
       if (isNumber(value)) {
         if (firstNumber == null) firstNumber = where;
         if (!value.trim().matches("-?\\d+")) allIntegers = false;
@@ -357,11 +364,11 @@ final class GenericTable {
     final var errors = new Errors();
     rows.forEach((where, cells) -> {
       if (longForm) {
-        final var name = cells.getOrDefault(nameColumn, "");
+        final var name = cell(cells, nameColumn);
         if (name.isEmpty()) { errors.add(where + ": the resource name (column \"" + nameColumn + "\") is blank"); return; }
-        columns.computeIfAbsent(name, Column::new).see(where, cells.getOrDefault(valueColumn, ""));
+        columns.computeIfAbsent(name, Column::new).see(where, raw(cells, valueColumn));
       } else {
-        for (final var c : columns.values()) c.see(where, cells.getOrDefault(c.key, ""));
+        for (final var c : columns.values()) c.see(where, raw(cells, c.key));
       }
     });
     errors.throwIfAny();
@@ -380,19 +387,19 @@ final class GenericTable {
 
     rows.forEach((where, cells) -> {
       try {
-        final var t = cells.getOrDefault(time, "");
+        final var t = cell(cells, time);
         if (t.isEmpty()) throw new IllegalArgumentException("time is blank");
         final long micros = Generic.time(t);
         if (longForm) {
-          final var name = cells.get(nameColumn);
+          final var name = cell(cells, nameColumn);
           final int ordinal = ordinals.get(name);
           // In a long table a row is one sample: a blank value is a value of null.
-          sample(sink, ordinal, name, types.get(ordinal), micros, cells.getOrDefault(valueColumn, ""), SourceAdapter.NULL);
+          sample(sink, ordinal, name, types.get(ordinal), micros, raw(cells, valueColumn), SourceAdapter.NULL);
         } else {
           for (final var c : columns.values()) {
             final int ordinal = ordinals.get(c.key);
             // In a wide table a blank cell is no sample: the resource keeps its previous value.
-            sample(sink, ordinal, c.key, types.get(ordinal), micros, cells.getOrDefault(c.key, ""), (byte) -1);
+            sample(sink, ordinal, c.key, types.get(ordinal), micros, raw(cells, c.key), (byte) -1);
           }
         }
       } catch (IllegalArgumentException e) {
@@ -404,6 +411,10 @@ final class GenericTable {
 
   /** One cell as a sample; {@code blank} is the kind a blank cell is, or -1 for none. */
   private static void sample(Sink sink, int ordinal, String key, String type, long t, String value, byte blank) throws Exception {
+    if (value == null) {
+      sink.sample(ordinal, t, Double.NaN, null, SourceAdapter.NULL);
+      return;
+    }
     final var v = value.trim();
     if (v.isEmpty()) {
       if (blank >= 0) sink.sample(ordinal, t, Double.NaN, null, blank);
@@ -413,7 +424,11 @@ final class GenericTable {
       sink.sample(ordinal, t, Double.NaN, null, SourceAdapter.GAP);
     } else if (type.equals("real") || type.equals("integer")) {
       if (!isNumber(v)) throw new IllegalArgumentException("resource \"" + key + "\" is " + type + ", but the value is \"" + value + "\"");
-      sink.sample(ordinal, t, parseNumber(v), null, SourceAdapter.VALUE);
+      final double number = parseNumber(v);
+      if (type.equals("integer") && Double.isFinite(number) && number != Math.rint(number)) {
+        throw new IllegalArgumentException("resource \"" + key + "\" is integer, but the value is \"" + value + "\"");
+      }
+      sink.sample(ordinal, t, number, null, SourceAdapter.VALUE);
     } else if (type.equals("boolean")) {
       if (!Generic.isBoolean(v)) throw new IllegalArgumentException("resource \"" + key + "\" is boolean, but the value is \"" + value + "\"");
       sink.sample(ordinal, t, Double.NaN, v.toLowerCase(Locale.ROOT), SourceAdapter.VALUE);

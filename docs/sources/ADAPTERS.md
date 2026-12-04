@@ -4,8 +4,18 @@ An adapter reads one file format into the canonical resource and activity stream
 `SourceImporter` validates, chunks, summarizes, stores and publishes, and the worker owns the revision row.
 **An adapter never creates or changes `merlin.source` or `merlin.source_revision` rows.**
 
-Installed adapters: `xml_tol` (XML TOL), `pef_json` (converted PEF JSON), `seq_json` (authored seqJSON), and the
-generic `generic_csv` and `generic_json` for ordinary spreadsheets and JSON (see [GENERIC_FORMATS.md](GENERIC_FORMATS.md)).
+Installed adapters: `xml_tol` (XML TOL), `pef_json` (converted PEF JSON), `seq_json` (authored seqJSON),
+`sim_results_json` (see below), and the generic `generic_csv` and `generic_json` for ordinary spreadsheets and
+JSON (see [GENERIC_FORMATS.md](GENERIC_FORMATS.md)).
+
+`sim_results_json` reads **one** representation: simulation results `"version": "3"`, as written for converted
+state products such as a RAVEN KPT file (`start_time`, `model.resource_types`, `results.profiles` of
+`{duration µs, dynamics}` segments; `version`, `start_time` and `model` before `results`). It is not the
+orchestration's `SimulationResultsWriter` output and not a general simulation-export importer. It reads
+resources only: `real` (`{initial, rate}` segments, drawn linearly, with a boundary sample wherever a segment
+starts off the previous one's end, so jumps stay jumps), `int` (a number, held), `string` and `boolean`
+(states); `null` dynamics is a null. Other versions, other schema types (structs, series), and missing or
+malformed dynamics or durations fail the import with the profile and segment named.
 
 ## The interface
 

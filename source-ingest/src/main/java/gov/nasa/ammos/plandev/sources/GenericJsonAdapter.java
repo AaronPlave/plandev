@@ -75,7 +75,7 @@ public final class GenericJsonAdapter implements SourceAdapter {
   }
 
   /** Skips the next value. Not {@code skipArray}/{@code skipObject}: on a truncated document those never return. */
-  private static void skipValue(JsonParser p) {
+  static void skipValue(JsonParser p) {
     int depth = 0;
     do {
       switch (p.next()) {
@@ -349,7 +349,8 @@ public final class GenericJsonAdapter implements SourceAdapter {
       final Map<String, String> cells = new LinkedHashMap<>();
       for (final var e : record.entrySet()) {
         final var v = e.getValue();
-        cells.put(e.getKey(), v == JsonValue.NULL ? "" : v instanceof JsonString s ? s.getString() : v.toString());
+        // A JSON null stays null: a null sample for a resource, a blank cell anywhere else.
+        cells.put(e.getKey(), v == JsonValue.NULL ? null : v instanceof JsonString s ? s.getString() : v.toString());
       }
       rows.accept(where, cells);
     }), sink, GenericTable.Config.parse(config));

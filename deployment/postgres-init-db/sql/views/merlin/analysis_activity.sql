@@ -42,7 +42,11 @@ create view merlin.analysis_activity as
          a.name,
          a.category,
          a.start_time,
-         a.end_time
+         -- No end when the source gave none that can be used: an unknown end, or one before the start (the
+         -- activity is stored at its start only so it can be drawn), as the UI's activity details read them.
+         case when a.metadata ? 'endUnknown' or a.metadata ? 'endInvalid'
+                or jsonb_typeof(a.metadata -> 'endTime') = 'string'
+              then null else a.end_time end
     from merlin.source_activity a
   union all
   select 'simulation'::text,

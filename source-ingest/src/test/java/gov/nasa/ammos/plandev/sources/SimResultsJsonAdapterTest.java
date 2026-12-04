@@ -87,7 +87,40 @@ final class SimResultsJsonAdapterTest {
   }
 
   @Test
-  void rejectsAProfileForAnUndeclaredResource() {
-    assertThrows(IllegalArgumentException.class, () -> read(FILE.replace("\"rate\":{\"type\"", "\"nope\":{\"type\"")));
+  void readsIntBooleanAndNullDynamics() throws Exception {
+    final var sink = read("""
+        {"version":"3","start_time":"2026-04-16T00:00:00Z","simulation_arguments":{},
+         "model":{"resource_types":[{"name":"n","schema":{"type":"int"}},{"name":"on","schema":{"type":"boolean"}}]},
+         "results":{"profiles":{
+           "n":{"segments":[{"duration":10000000,"dynamics":2},{"duration":0,"dynamics":null}]},
+           "on":{"segments":[{"duration":10000000,"dynamics":true},{"duration":0,"dynamics":false}]}}}}""");
+    assertEquals("integer", sink.decls.get(0).dataType());
+    assertEquals("constant", sink.decls.get(0).interpolation());
+    assertEquals(List.of("false", "true"), sink.decls.get(1).possibleStates());
+    final var n = sink.of("n");
+    assertEquals(2.0, n.get(0).num);
+    assertTrue(Double.isNaN(n.get(n.size() - 1).num), "null dynamics is a null sample");
+    assertEquals(List.of("true", "false"), sink.of("on").stream().map(Sample::text).toList());
+  }
+
+  @Test
+  void rejectsWhatItCannotReadInsteadOfDroppingIt() {
+    final var undeclared = failure(FILE.replace("\"rate\":{\"type\"", "\"nope\":{\"type\""));
+    assertTrue(undeclared.contains("undeclared resource nope"), undeclared);
+    assertTrue(failure(FILE.replace("\"version\":\"3\"", "\"version\":\"4\"")).contains("version 4 is not supported"));
+    assertTrue(failure(FILE.replace("\"start_time\":\"2026-04-16T00:00:00+00:00\",", "")).contains("start_time must come before results"));
+    assertTrue(failure(FILE.replace("2026-04-16T00:00:00+00:00", "yesterday")).contains("start_time \"yesterday\""));
+    assertTrue(failure(FILE.replace("\"type\":\"string\"}}]", "\"type\":\"struct\"}}]")).contains("schema type struct"));
+    assertTrue(failure(FILE.replace("\"dynamics\":\"A\"", "\"dynamics\":{\"a\":1}")).contains("string dynamics must be a string"));
+    assertTrue(failure(FILE.replace("{\"initial\":3.0,\"rate\":0.0}", "{\"initial\":3.0}")).contains("real dynamics must be {initial, rate}"));
+    assertTrue(failure(FILE.replace("{\"initial\":3.0,\"rate\":0.0}", "[3.0]")).contains("real dynamics"));
+    assertTrue(failure(FILE.replace("\"duration\":10000000", "\"duration\":-1")).contains("duration must be a non-negative"));
+    assertTrue(failure(FILE.replace(",\"dynamics\":\"B\"", "")).contains("dynamics is missing"));
+    final var order = FILE.replace("\"model\":{", "\"modelx\":{");
+    assertTrue(failure(order).contains("model must come before results"));
+  }
+
+  private static String failure(String json) {
+    return assertThrows(IllegalArgumentException.class, () -> read(json)).getMessage();
   }
 }
